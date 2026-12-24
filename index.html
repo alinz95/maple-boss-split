@@ -63,8 +63,34 @@ function editRun(id){let r=runs.find(x=>String(x.id)===String(id));if(!r)return;
 function newRun(){editing=null;playerNames=[];renderPlayerChips();$("runEditor").classList.remove("hidden");$("editorTitle").textContent="新增 Boss 场次";$("editId").value="";$("runDate").value=today;$("bossName").value="";$("lootRows").innerHTML="";for(let i=0;i<3;i++)addLoot();buildShareInputs();calcForm();}
 async function deleteRun(id){if(!confirm("确定删除这场 Boss 记录？"))return;let {error}=await db.rpc("admin_delete_boss_run",{p_role_id:role,p_password:password,p_run_id:id});if(error)alert(error.message);else{await loadAll();}}
 async function deleteMember(id){if(!confirm("删除队员资料？历史记录不会删除。"))return;let {error}=await db.rpc("admin_delete_team_member",{p_role_id:role,p_password:password,p_character_id:id});if(error)alert(error.message);else loadAll();}
-async function saveRun(){let ps=formPlayers(),items=formItems(),total=items.filter(i=>i.sold).reduce((s,i)=>s+i.qty*i.price,0);if(!admin)return alert("需要管理员登录");if(!$("bossName").value.trim()||!ps.length||!items.length)return alert("请填写 Boss、队员和至少一件装备");let fields=[...$("shareFields").querySelectorAll("input")],vals=fields.map(x=>x.value.trim()),shares={};if(vals.some(Boolean)){if(vals.some(v=>!v))return alert("手动分账时请填写每位队员金额");fields.forEach(x=>shares[x.dataset.player]=Number(x.value));let sum=Object.values(shares).reduce((a,b)=>a+b,0);if(Math.abs(sum-total)>0.01)return alert("手动分账合计 "+money(sum)+"M，与已出售收入 "+money(total)+"M 不一致");}
-let {error}=await db.rpc("admin_save_boss_run",{p_role_id:role,p_password:password,p_run_date:$("runDate").value,p_boss:$("bossName").value.trim(),p_players:ps,p_items:items,p_total_sold:total,p_share_each:ps.length?total/ps.length:0,p_shares:shares,p_run_id:editing?String(editing):null});if(error){alert("保存失败："+error.message);return;}alert("Boss 场次已保存");$("runEditor").classList.add("hidden");await loadAll();}
+async function saveRun(){
+ const btn=$("saveRun");
+ if(!admin){alert("需要管理员登录 / Admin login required");return;}
+ const ps=formPlayers(),items=formItems();
+ const total=items.filter(i=>i.sold).reduce((s,i)=>s+i.qty*i.price,0);
+ if(!$("runDate").value){alert("请选择日期 / Select a date");return;}
+ if(!$("bossName").value.trim()||!ps.length||!items.length){alert("请填写 Boss、至少一名队员和至少一件有效装备 / Enter a Boss, party member and loot item");return;}
+ const fields=[...$("shareFields").querySelectorAll("input")],vals=fields.map(x=>x.value.trim()),shares={};
+ if(vals.some(Boolean)){
+  if(vals.some(v=>!v)){alert("手动分账时请填写每位队员金额 / Fill every manual payout");return;}
+  fields.forEach(x=>shares[x.dataset.player]=Number(x.value));
+  const sum=Object.values(shares).reduce((a,b)=>a+b,0);
+  if(Math.abs(sum-total)>0.01){alert("手动分账合计 "+money(sum)+"M，与已出售收入 "+money(total)+"M 不一致 / Payout total does not match sold income");return;}
+ }
+ btn.disabled=true;const oldText=btn.textContent;btn.textContent="保存中… / Saving…";
+ try{
+  const payload={p_role_id:role,p_password:password,p_run_date:$("runDate").value,p_boss:$("bossName").value.trim(),p_players:ps,p_items:items,p_total_sold:total,p_share_each:ps.length?total/ps.length:0,p_shares:shares,p_run_id:editing?String(editing):null};
+  const {data,error}=await db.rpc("admin_save_boss_run",payload);
+  if(error)throw error;
+  if(!data){throw new Error("数据库未返回场次 ID，保存状态无法确认 / No run ID returned");}
+  alert("Boss 场次已保存到云端 / Boss run saved to cloud");
+  $("runEditor").classList.add("hidden");
+  await loadAll();
+ }catch(e){
+  console.error("saveRun failed",e);
+  alert("保存失败 / Save failed："+(e?.message||String(e))+"\n请截图此错误信息发给我。");
+ }finally{btn.disabled=false;btn.textContent=oldText;}
+}
 function exportCSV(){let rows=[["日期","Boss","队员","装备","数量","单价(M)","状态","总收入(M)","分账角色","分账金额(M)"]];runs.forEach(r=>{let sh=sharesOf(r);(r.items||[]).forEach(i=>rows.push([r.run_date,r.boss,(r.players||[]).join("|"),i.name,i.qty,i.price,i.sold?"已出售":"未出售",soldTotal(r),"",""]));Object.entries(sh).forEach(([p,v])=>rows.push([r.run_date,r.boss,(r.players||[]).join("|"),"","","","",soldTotal(r),p,v]));});let csv="\ufeff"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));a.download="MapleLegends-Boss-分账记录.csv";a.click();URL.revokeObjectURL(a.href);}
 $("roleId").addEventListener("input",()=>{$("passWrap").classList.toggle("hidden",$("roleId").value.trim().toLowerCase()!=="linzbatman");});
 $("loginBtn").onclick=async()=>{role=$("roleId").value.trim();if(!role)return notify("请输入角色 ID");if(role.toLowerCase()==="linzbatman"){password=$("adminPassword").value;if(!password)return notify("请输入管理员密码");let {data,error}=await db.rpc("verify_boss_admin",{p_role_id:role,p_password:password});if(error||data!==true){role="";password="";return notify(error?.message||"管理员密码错误");}admin=true;}else{admin=false;password="";}authUI();await loadAll();go("home");};
