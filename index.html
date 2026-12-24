@@ -25,8 +25,24 @@ let role="",password="",admin=false,runs=[],members=[],editing=null,playerNames=
 const today=new Date().toISOString().slice(0,10);$("runDate").value=today;
 const money=n=>(Number(n)||0).toFixed(2);
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-const LANG={"zh-CN":{home:"🏰 总览",runs:"⚔ Boss记录",split:"💰 分账中心",team:"👥 队员管理",stats:"🏆 统计排行",add:"添加队员",newRun:"＋ 新增场次",save:"保存场次",cancel:"取消",export:"导出 Excel / CSV"},"zh-TW":{home:"🏰 總覽",runs:"⚔ Boss紀錄",split:"💰 分帳中心",team:"👥 隊員管理",stats:"🏆 統計排行",add:"新增隊員",newRun:"＋ 新增場次",save:"儲存場次",cancel:"取消",export:"匯出 Excel / CSV"},en:{home:"🏰 Overview",runs:"⚔ Boss Runs",split:"💰 Payouts",team:"👥 Members",stats:"🏆 Leaderboard",add:"Add Member",newRun:"＋ New Run",save:"Save Run",cancel:"Cancel",export:"Export CSV"}};function setLang(){let d=LANG[lang];$("nav").querySelectorAll("button").forEach(b=>b.textContent=d[b.dataset.tab]||b.textContent);$("addPlayer").textContent=d.add;$("newRun").textContent=d.newRun;$("saveRun").textContent=d.save;$("cancelEdit").textContent=d.cancel;$("exportCsv").textContent=d.export;}function notify(t){$("loginStatus").textContent=t;}
-function authUI(){ $("loginPanel").classList.toggle("hidden",!!role);$("identity").textContent=role?(admin?"👑 "+role+" · 管理员":"🎮 "+role+" · 队员"):"游客模式 / Guest";$("loginPanel").classList.toggle("hidden",!!role);$("nav").classList.toggle("hidden",!role);document.querySelectorAll(".adminOnly").forEach(x=>x.classList.toggle("hidden",!admin));}
+const LANG={"zh-CN":{home:"🏰 总览",runs:"⚔ Boss记录",split:"💰 分账中心",team:"👥 队员管理",stats:"🏆 统计排行",add:"添加队员",newRun:"＋ 新增场次",save:"保存场次",cancel:"取消",export:"导出 Excel / CSV"},"zh-TW":{home:"🏰 總覽",runs:"⚔ Boss紀錄",split:"💰 分帳中心",team:"👥 隊員管理",stats:"🏆 統計排行",add:"新增隊員",newRun:"＋ 新增場次",save:"儲存場次",cancel:"取消",export:"匯出 Excel / CSV"},en:{home:"🏰 Overview",runs:"⚔ Boss Runs",split:"💰 Payouts",team:"👥 Members",stats:"🏆 Leaderboard",add:"Add Member",newRun:"＋ New Run",save:"Save Run",cancel:"Cancel",export:"Export CSV"}};function setLang(){let d=LANG[lang];$("nav").querySelectorAll("button").forEach(b=>b.textContent=d[b.dataset.tab]||b.textContent);$("addPlayer").textContent=d.add;$("newRun").textContent=d.newRun;$("saveRun").textContent=d.save;$("cancelEdit").textContent=d.cancel;$("exportCsv").textContent=d.export;
+const tw=lang==="zh-TW",en=lang==="en";
+$("loginPanel").querySelector("h2").textContent=en?"🎮 Enter Guild Hall":tw?"🎮 進入公會大廳":"🎮 进入公会大厅";
+$("loginPanel").querySelectorAll("label")[0].textContent=en?"Character ID":tw?"遊戲角色 ID":"游戏角色 ID";
+$("loginPanel").querySelectorAll("label")[1].textContent=en?"Admin Password":tw?"管理員密碼":"管理员密码";
+$("loginPanel").querySelector(".hint").textContent=en?"Members enter a character ID to view. linzbatman must also enter the admin password.":tw?"隊員輸入角色 ID 即可查看；管理員 linzbatman 需額外驗證密碼。":"普通队员输入角色 ID 即可查看；管理员 linzbatman 需要额外验证密码。";
+$("editorTitle").textContent=en?"Boss Run Editor":tw?"Boss 場次編輯":"Boss 场次编辑";
+const runLabels=$("runEditor").querySelectorAll(".grid3 .field label");if(runLabels.length>=3){runLabels[0].textContent="Date / 日期";runLabels[1].textContent=en?"Boss Name":tw?"Boss 名稱":"Boss 名称";runLabels[2].textContent=en?"Party Members":tw?"參與隊員":"参与队员";}
+$("runEditor").querySelectorAll("h3")[0].textContent=en?"Loot Drops":tw?"掉落裝備":"掉落装备";
+$("runEditor").querySelectorAll("h3")[1].textContent=en?"Payout Adjustment (blank = equal split)":tw?"分帳調整（留空則平均分）":"分账调整（留空则平均分）";
+$("addItem").textContent=en?"＋ Add Item":tw?"＋ 新增裝備":"＋ 添加装备";
+$("split").querySelector("h2").textContent=en?"💰 Payout Center":tw?"💰 分帳中心":"💰 分账中心";
+$("team").querySelector("h2").textContent=en?"👥 Member Profiles":tw?"👥 隊員資料":"👥 队员资料";
+$("stats").querySelector("h2").textContent=en?"🏆 Member Leaderboard":tw?"🏆 隊員貢獻排行榜":"🏆 队员贡献排行榜";
+$("playersLabel").textContent=en?"Party Members":tw?"參與隊員":"参与队员";
+$("playerInput").placeholder=en?"Enter one character ID":tw?"輸入一個角色 ID":"输入一个角色 ID";
+}function notify(t){$("loginStatus").textContent=t;}
+function authUI(){ $("loginPanel").classList.toggle("hidden",!!role);$("identity").textContent=role?(admin?"👑 "+role+" · 管理员":"🎮 "+role+" · 队员"):"游客模式 / Guest";$("loginPanel").classList.toggle("hidden",!!role);$("nav").classList.toggle("hidden",!role);document.querySelectorAll(".adminOnly").forEach(x=>x.classList.toggle("hidden",!admin));$("newRun").classList.toggle("hidden",!admin);}
 function go(tab){document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));$(tab).classList.remove("hidden");document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));}
 async function loadAll(){let a=await db.from("boss_runs").select("*").order("run_date",{ascending:false});if(a.error){alert("读取 Boss 记录失败："+a.error.message);return;}runs=a.data||[];let b=await db.from("team_members").select("*").order("character_id");members=b.error?[]:(b.data||[]);renderAll();}
 function soldTotal(r){return (r.items||[]).filter(i=>i.sold).reduce((s,i)=>s+(Number(i.qty)||1)*(Number(i.price)||0),0);}
