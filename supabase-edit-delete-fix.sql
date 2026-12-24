@@ -1,3 +1,21 @@
+-- Safe additive schema repair for Boss save/edit/history.
+-- Existing boss_runs rows are preserved.
+alter table public.boss_runs
+  add column if not exists shares jsonb not null default '{}'::jsonb;
+
+create table if not exists public.team_members (
+  id uuid primary key default gen_random_uuid(),
+  character_id text not null unique,
+  display_name text not null default '',
+  note text not null default '',
+  created_at timestamptz not null default now()
+);
+alter table public.team_members enable row level security;
+grant select on public.team_members to anon, authenticated;
+drop policy if exists team_members_public_read on public.team_members;
+create policy team_members_public_read on public.team_members
+for select to anon, authenticated using (true);
+
 -- Fix Boss run edit/delete ID type mismatch safely; accepts UUID, bigint, or text IDs.
 drop function if exists public.admin_save_boss_run(text,text,date,text,jsonb,jsonb,numeric,numeric,jsonb,uuid);
 drop function if exists public.admin_delete_boss_run(text,text,uuid);
