@@ -16,7 +16,7 @@ begin
   returning id::text into v_id;
  else
   update public.boss_runs set run_date=p_run_date,boss=p_boss,players=p_players,items=p_items,
-   total_sold=p_total_sold,share_each=p_share_each,shares=coalesce(p_shares,'{}'::jsonb),updated_at=now()
+   total_sold=p_total_sold,share_each=p_share_each,shares=coalesce(p_shares,'{}'::jsonb)
   where id::text=p_run_id returning id::text into v_id;
   if v_id is null then raise exception '找不到要修改的场次 / Run not found'; end if;
  end if;
