@@ -51,3 +51,22 @@ revoke all on function public.admin_save_boss_run(text,text,date,text,jsonb,json
 revoke all on function public.admin_delete_boss_run(text,text,text) from public;
 grant execute on function public.admin_save_boss_run(text,text,date,text,jsonb,jsonb,numeric,numeric,jsonb,text) to anon,authenticated;
 grant execute on function public.admin_delete_boss_run(text,text,text) to anon,authenticated;
+
+-- Track whether each Boss run's payout has been sent to party members.
+alter table public.boss_runs
+  add column if not exists payout_sent boolean not null default false;
+
+create or replace function public.admin_set_payout_sent(
+  p_role_id text, p_password text, p_run_id text, p_sent boolean
+) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.check_boss_admin(p_role_id,p_password) then
+    raise exception '管理员验证失败 / Admin verification failed';
+  end if;
+  update public.boss_runs set payout_sent = coalesce(p_sent,false)
+  where id::text = p_run_id;
+  if not found then raise exception '找不到该场次 / Run not found'; end if;
+end $$;
+revoke all on function public.admin_set_payout_sent(text,text,text,boolean) from public;
+grant execute on function public.admin_set_payout_sent(text,text,text,boolean) to anon, authenticated;
