@@ -19,14 +19,14 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 <div class="foot">MapleLegends Boss Guild · 数据保存在 Supabase · Keep raiding!</div>
 </main>
 <script>
-const URL="https://frsretxbwdrphzshtvmu.supabase.co",KEY="sb_publishable_HnuWSez-7idoJ8ZoCgDyww_CF0Mjnpr";
-const db=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id);
+const SUPABASE_URL="https://frsretxbwdrphzshtvmu.supabase.co",KEY="sb_publishable_HnuWSez-7idoJ8ZoCgDyww_CF0Mjnpr";
+const db=window.supabase.createClient(SUPABASE_URL,KEY),$=id=>document.getElementById(id);
 let role="",password="",admin=false,runs=[],members=[],editing=null;
 const today=new Date().toISOString().slice(0,10);$("runDate").value=today;
 const money=n=>(Number(n)||0).toFixed(2);
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function notify(t){$("loginStatus").textContent=t;}
-function authUI(){ $("identity").textContent=role?(admin?"👑 "+role+" · 管理员":"🎮 "+role+" · 队员"):"游客模式 / Guest";$("loginPanel").classList.toggle("hidden",!!role);$("nav").classList.toggle("hidden",!role);document.querySelectorAll(".adminOnly").forEach(x=>x.classList.toggle("hidden",!admin));}
+function authUI(){ $("loginPanel").classList.toggle("hidden",!!role);$("identity").textContent=role?(admin?"👑 "+role+" · 管理员":"🎮 "+role+" · 队员"):"游客模式 / Guest";$("loginPanel").classList.toggle("hidden",!!role);$("nav").classList.toggle("hidden",!role);document.querySelectorAll(".adminOnly").forEach(x=>x.classList.toggle("hidden",!admin));}
 function go(tab){document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));$(tab).classList.remove("hidden");document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));}
 async function loadAll(){let a=await db.from("boss_runs").select("*").order("run_date",{ascending:false});if(a.error){alert("读取 Boss 记录失败："+a.error.message);return;}runs=a.data||[];let b=await db.from("team_members").select("*").order("character_id");members=b.error?[]:(b.data||[]);renderAll();}
 function soldTotal(r){return (r.items||[]).filter(i=>i.sold).reduce((s,i)=>s+(Number(i.qty)||1)*(Number(i.price)||0),0);}
