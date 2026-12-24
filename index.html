@@ -10,7 +10,7 @@
 <script>
 const SUPABASE_URL="https://frsretxbwdrphzshtvmu.supabase.co";
 const SUPABASE_KEY="sb_publishable_HnuWSez-7idoJ8ZoCgDyww_CF0Mjnpr";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);const $=id=>document.getElementById(id);let currentCharacter=sessionStorage.getItem("mapleCharacter")||"",isAdmin=false,adminPassword="";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);const $=id=>document.getElementById(id);let currentCharacter="",isAdmin=false,adminPassword="";
 const today=new Date();$("date").value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function makePlayers(){ $("players").innerHTML="";for(let i=1;i<=6;i++){let d=document.createElement("div");d.className="field";d.innerHTML=`<label>队员 ${i} / Player ${i}</label><input class="player" placeholder="Player ${i}">`;$("players").append(d);}}
